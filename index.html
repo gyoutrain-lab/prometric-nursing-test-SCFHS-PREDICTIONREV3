@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SCFHS Mini Test Prototype</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; }
+  .question { margin-bottom: 20px; padding: 10px; border: 1px solid #ccc; border-radius: 5px; }
+  .answers button { margin: 5px; }
+  .rationale { display: none; margin-top: 10px; background: #f9f9f9; padding: 10px; border-left: 4px solid #007bff; }
+  #heatmap { margin-top: 20px; display: flex; flex-wrap: wrap; }
+  .heat { width: 30px; height: 30px; margin: 2px; background: #eee; text-align: center; line-height: 30px; cursor: pointer; border-radius: 3px; }
+  .correct { background-color: green !important; color: #fff; }
+  .incorrect { background-color: red !important; color: #fff; }
+</style>
+</head>
+<body>
+
+<h2>SCFHS Mini Test Prototype (10 Questions)</h2>
+<div id="quiz"></div>
+<div id="heatmap"></div>
+<div id="result" style="margin-top:20px; font-weight:bold;"></div>
+
+<script>
+// ==== Question Data ====
+const questions = [
+  {q:"1. A patient develops sudden shortness of breath and crackles in lungs. What's priority?", 
+   options:["Give oral diuretics","Elevate head and stop IV","Call nutritionist","Start antibiotics"], 
+   answer:"Elevate head and stop IV", 
+   rationale:"Sudden SOB with crackles indicates fluid overload/pulmonary edema. Stopping IV and elevating head improves oxygenation."},
+   
+  {q:"2. A post-op patient shows hypotension and tachycardia. Best initial action?", 
+   options:["Raise legs, supine position","Start antihypertensives","Give oxygen","Call family"], 
+   answer:"Raise legs, supine position", 
+   rationale:"Post-op hypotension with tachycardia suggests decreased perfusion. Supine position optimizes cerebral perfusion."},
+   
+  {q:"3. A diabetic patient is confused and sweating. What do you do first?", 
+   options:["Give insulin","Check blood glucose","Give IV fluids","Call physician"], 
+   answer:"Check blood glucose", 
+   rationale:"Hypoglycemia is an emergency. First confirm blood glucose before interventions."},
+   
+  {q:"4. Unresponsive patient with no pulse. What is the priority?", 
+   options:["Call family","Start CPR","Check history","Administer epinephrine"], 
+   answer:"Start CPR", 
+   rationale:"ACLS guidelines: immediate CPR is required for pulseless unresponsive patient."},
+   
+  {q:"5. Patient with chest pain and ST-elevation. What is priority?", 
+   options:["Administer aspirin","Start IV fluids","Obtain ECG","Give morphine"], 
+   answer:"Obtain ECG", 
+   rationale:"Immediate ECG confirms STEMI; diagnosis drives urgent interventions."},
+   
+  {q:"6. Patient has dysphagia post-stroke. Priority nursing care?", 
+   options:["Keep NPO, elevate HOB","Provide full oral diet","Position supine","Flush NG tube only"], 
+   answer:"Keep NPO, elevate HOB", 
+   rationale:"Dysphagia risk: prevent aspiration by keeping NPO and elevating head."},
+   
+  {q:"7. Patient with asthma attack, wheezing. First action?", 
+   options:["Give bronchodilator","Administer antibiotics","Give sedatives","Start IV fluids"], 
+   answer:"Give bronchodilator", 
+   rationale:"Bronchodilator is first-line to relieve airway obstruction in acute asthma."},
+   
+  {q:"8. Post-op patient shows fever and redness at incision. Nursing action?", 
+   options:["Apply ice","Start antibiotics after cultures","Ignore","Change dressing only"], 
+   answer:"Start antibiotics after cultures", 
+   rationale:"Signs of infection: obtain cultures then start antibiotics as per protocol."},
+   
+  {q:"9. Patient has low SpO2 and cyanosis. First step?", 
+   options:["Provide supplemental oxygen","Start IV","Check temperature","Call social worker"], 
+   answer:"Provide supplemental oxygen", 
+   rationale:"Immediate oxygenation is critical to prevent hypoxic injury."},
+   
+  {q:"10. Elderly patient falls in ward. First action?", 
+   options:["Assess for injuries","Call family","Move patient to bed","Document only"], 
+   answer:"Assess for injuries", 
+   rationale:"Safety priority: assess for injuries, stabilize patient, then report."}
+];
+
+// ==== Generate Randomized Answers ====
+function shuffle(array) {
+  for (let i = array.length -1; i>0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+// ==== Render Quiz ====
+const quizDiv = document.getElementById("quiz");
+const heatmapDiv = document.getElementById("heatmap");
+let score = 0;
+
+questions.forEach((qObj, idx) => {
+  // create question container
+  const qDiv = document.createElement("div");
+  qDiv.className = "question";
+  
+  const qText = document.createElement("p");
+  qText.textContent = qObj.q;
+  qDiv.appendChild(qText);
+  
+  // shuffle answers
+  const optionsShuffled = shuffle([...qObj.options]);
+  const ansDiv = document.createElement("div");
+  ansDiv.className = "answers";
+  
+  optionsShuffled.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.textContent = opt;
+    btn.onclick = () => {
+      if(btn.disabled) return;
+      btn.disabled = true;
+      ansDiv.querySelectorAll("button").forEach(b=>b.disabled=true);
+      
+      const correct = opt === qObj.answer;
+      if(correct) {
+        score++;
+        heatBtn.classList.add("correct");
+      } else {
+        heatBtn.classList.add("incorrect");
+      }
+      ratDiv.style.display = "block";
+    };
+    ansDiv.appendChild(btn);
+  });
+  
+  qDiv.appendChild(ansDiv);
+  
+  // rationale div
+  const ratDiv = document.createElement("div");
+  ratDiv.className = "rationale";
+  ratDiv.textContent = qObj.rationale;
+  qDiv.appendChild(ratDiv);
+  
+  quizDiv.appendChild(qDiv);
+  
+  // create heatmap button
+  const heatBtn = document.createElement("div");
+  heatBtn.className = "heat";
+  heatBtn.textContent = idx+1;
+  heatBtn.title = "Click to view rationale after submission";
+  heatBtn.onclick = () => {
+    if(ratDiv.style.display === "block") {
+      alert(qObj.q + "\n\nRationale:\n" + qObj.rationale);
+    } else {
+      alert("Submit first to see rationale!");
+    }
+  };
+  heatmapDiv.appendChild(heatBtn);
+});
+
+// ==== Show Final Go/Not Go Result ====
+const resultDiv = document.getElementById("result");
+const checkResultBtn = document.createElement("button");
+checkResultBtn.textContent = "Check Final Result (Go/Not Go)";
+checkResultBtn.onclick = () => {
+  const goPercent = 70; // e.g., 70% required to Go
+  const percent = Math.round((score/questions.length)*100);
+  const result = percent >= goPercent ? "GO" : "NOT GO";
+  resultDiv.textContent = `Score: ${percent}% — Result: ${result}`;
+};
+document.body.appendChild(checkResultBtn);
+
+</script>
+</body>
+</html>
